@@ -221,6 +221,21 @@ code {
     transform: translateY(-1px);
 }
 
+.nav-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border: 1px solid rgba(81, 58, 39, 0.12);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.82);
+    color: var(--text);
+    font-size: 1.1rem;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(79, 49, 23, 0.1);
+}
+
 .hero,
 .page-hero,
 .portal-stage {
@@ -940,6 +955,33 @@ code {
     transform: translateY(0);
 }
 
+.secret-panel {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 60;
+    width: min(320px, calc(100vw - 2rem));
+    padding: 1rem;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(81, 58, 39, 0.12);
+    box-shadow: 0 24px 60px rgba(79, 49, 23, 0.16);
+    backdrop-filter: blur(16px);
+}
+
+.secret-panel.hidden {
+    display: none !important;
+}
+
+.secret-panel h3 {
+    margin-bottom: 0.45rem;
+}
+
+.secret-panel p {
+    margin-bottom: 0.9rem;
+    color: var(--muted);
+}
+
 @keyframes float {
     0%,
     100% {
@@ -1015,9 +1057,20 @@ code {
         align-items: start;
     }
 
+    .nav-toggle {
+        display: inline-flex;
+    }
+
     .site-nav {
+        display: none;
         width: 100%;
+        padding-top: 0.4rem;
         justify-content: flex-start;
+        gap: 0.55rem;
+    }
+
+    .site-header.nav-open .site-nav {
+        display: flex;
     }
 }
 
