@@ -2,6 +2,10 @@ window.addEventListener("load", () => {
     document.body.classList.add("is-ready");
 });
 
+document.querySelectorAll("a[href='index.html']").forEach((link) => {
+    link.setAttribute("href", "/");
+});
+
 document.querySelectorAll("[data-year]").forEach((node) => {
     node.textContent = new Date().getFullYear();
 });
@@ -77,6 +81,73 @@ document.querySelectorAll("[data-social-links]").forEach((container) => {
 
     container.innerHTML = items;
 });
+
+const header = document.querySelector(".site-header");
+const nav = header?.querySelector(".site-nav");
+
+if (header && nav) {
+    const toggle = document.createElement("button");
+    toggle.className = "nav-toggle";
+    toggle.type = "button";
+    toggle.setAttribute("aria-label", "Toggle menu");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.textContent = "☰";
+    header.querySelector(".header-bar")?.insertBefore(toggle, nav);
+
+    toggle.addEventListener("click", () => {
+        const isOpen = header.classList.toggle("nav-open");
+        toggle.setAttribute("aria-expanded", String(isOpen));
+    });
+
+    nav.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => {
+            header.classList.remove("nav-open");
+            toggle.setAttribute("aria-expanded", "false");
+        });
+    });
+}
+
+if (!document.body.dataset.secretMounted) {
+    document.body.dataset.secretMounted = "true";
+
+    const panel = document.createElement("div");
+    panel.className = "secret-panel hidden";
+    panel.innerHTML = `
+        <h3>Hidden Pages</h3>
+        <p>These pages are not in the public navigation.</p>
+        <div class="button-row">
+            <a class="button button-primary" href="/hidden/canada.html">Open shop</a>
+            <a class="button button-ghost" href="/hidden/admin.html">Open admin</a>
+        </div>
+    `;
+    document.body.appendChild(panel);
+
+    let tapCount = 0;
+    let tapTimer = null;
+
+    const secretTrigger = document.querySelector(".brand");
+
+    if (secretTrigger) {
+        secretTrigger.addEventListener("click", (event) => {
+            if (window.innerWidth > 960 && event.target.closest(".site-nav")) {
+                return;
+            }
+
+            tapCount += 1;
+            clearTimeout(tapTimer);
+
+            if (tapCount >= 4) {
+                panel.classList.toggle("hidden");
+                tapCount = 0;
+                return;
+            }
+
+            tapTimer = setTimeout(() => {
+                tapCount = 0;
+            }, 1200);
+        });
+    }
+}
 
 const contactForm = document.querySelector("[data-contact-form]");
 
