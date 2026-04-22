@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Links | Sankalpa Ghimire</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="page">
+    <div class="ambient" aria-hidden="true">
+        <span class="orb one"></span>
+        <span class="orb two"></span>
+        <span class="orb three"></span>
+        <span class="orb four"></span>
+    </div>
+
+    <header class="site-header">
+        <div class="shell header-bar">
+            <a class="brand" href="index.html">
+                <span class="brand-mark" data-profile-name>Sankalpa Ghimire</span>
+                <span class="brand-name">Design, development, and product thinking</span>
+            </a>
+            <nav class="site-nav" aria-label="Primary">
+                <a href="index.html">Home</a>
+                <a href="about.html">About</a>
+                <a href="services.html">Services</a>
+                <a href="skills.html">Skills</a>
+                <a href="project.html">Work</a>
+                <a href="journey.html">Journey</a>
+                <a href="gallery.html">Gallery</a>
+                <a href="links.html" aria-current="page">Links</a>
+                <a href="contact.html">Contact</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="page-hero">
+            <div class="shell page-hero-grid">
+                <div class="reveal">
+                    <span class="eyebrow">Links</span>
+                    <h1 class="display">All the places you can reach me.</h1>
+                    <p class="lede">A simple page for social profiles and direct contact details.</p>
+                </div>
+
+                <aside class="hero-card reveal">
+                    <h3>Quick contact</h3>
+                    <p class="copy">Email: <span data-profile-email></span></p>
+                    <p class="copy">Phone: <span data-profile-phone-primary></span></p>
+                    <p class="copy">Alternate: <span data-profile-phone-secondary></span></p>
+                </aside>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="shell split-grid">
+                <article class="social-card reveal">
+                    <p class="section-kicker">Profiles</p>
+                    <h3>Social links</h3>
+                    <div class="social-links" data-social-links></div>
+                </article>
+
+                <aside class="social-card reveal">
+                    <p class="section-kicker">Use this page</p>
+                    <h3>One clean place</h3>
+                    <p class="copy">If someone wants your Facebook, Instagram, GitHub, or WhatsApp, this page gives them all of it in one place.</p>
+                </aside>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="shell footer-bar">
+            <p class="footer-note">A simple social and contact page.</p>
+            <p class="footer-note">Updated <span data-year></span>.</p>
+        </div>
+    </footer>
+
+    <script src="profile.js" defer></script>
+    <script src="script.js" defer></script>
+</body>
+</html>

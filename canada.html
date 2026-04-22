@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canada Shopping | Sankalpa Ghimire</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body class="page">
+    <div class="ambient" aria-hidden="true">
+        <span class="orb one"></span>
+        <span class="orb two"></span>
+        <span class="orb three"></span>
+        <span class="orb four"></span>
+    </div>
+
+    <main class="portal-stage">
+        <section class="shell">
+            <div class="section-head reveal">
+                <div>
+                    <p class="section-kicker">Private shopping page</p>
+                    <h1 class="section-title">Browse, add to cart, and send your request</h1>
+                </div>
+                <a class="button button-ghost" href="index.html">Back to home</a>
+            </div>
+
+            <div class="auth-card reveal" id="auth-box">
+                <p class="section-kicker">Unlock</p>
+                <h3>Open the shopping page</h3>
+                <p class="form-note">Enter the PIN to view the items and use the cart.</p>
+                <div class="field-group">
+                    <label for="pin">PIN</label>
+                    <input class="pin-field" type="password" id="pin" placeholder="......">
+                </div>
+                <div class="inline-actions">
+                    <button class="button button-primary" type="button" onclick="unlock()">Open shopping page</button>
+                </div>
+            </div>
+
+            <div class="portal-box hidden" id="portal-box">
+                <div class="portal-layout">
+                    <section class="shop-panel reveal">
+                        <p class="section-kicker">Products</p>
+                        <h3>Available items</h3>
+                        <div class="shopping-grid" id="items-list"></div>
+                    </section>
+
+                    <aside class="shop-panel reveal">
+                        <p class="section-kicker">Cart</p>
+                        <h3>Your selected items</h3>
+                        <div class="cart-shell">
+                            <div class="cart-panel" id="cart-list"></div>
+                            <div class="cart-total">
+                                <span class="tiny-note">Total</span>
+                                <strong id="cart-total">0 items</strong>
+                            </div>
+                            <div class="inline-actions">
+                                <button class="button button-primary" type="button" onclick="sendOrder()">Send request</button>
+                            </div>
+                        </div>
+                    </aside>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js" defer></script>
+    <script>
+        const firebaseConfig = { apiKey: "AIzaSyC9Z1uiOkTm00a8zpHegMNjzT57i0ud48", projectId: "personal-19496" };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        let cart = [];
+
+        function escapeHtml(value) {
+            return String(value || "")
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#39;");
+        }
+
+        function sortDocsByCreatedAt(snapshot) {
+            return snapshot.docs.slice().sort((a, b) => {
+                const aTime = a.data()?.createdAt || 0;
+                const bTime = b.data()?.createdAt || 0;
+                return bTime - aTime;
+            });
+        }
+
+        function unlock() {
+            if (document.getElementById("pin").value === "123456") {
+                document.getElementById("auth-box").classList.add("hidden");
+                const portal = document.getElementById("portal-box");
+                portal.classList.remove("hidden");
+                portal.querySelectorAll(".reveal").forEach((item) => item.classList.add("is-visible"));
+                loadItems();
+            } else {
+                alert("Wrong PIN");
+            }
+        }
+
+        function priceValue(item) {
+            if (typeof item.priceValue === "number") {
+                return item.priceValue;
+            }
+
+            const match = String(item.price || "").replaceAll(",", "").match(/(\d+(?:\.\d{1,2})?)/);
+            return match ? Number(match[1]) : null;
+        }
+
+        function totalLabel() {
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            const totalValue = cart.reduce((sum, item) => {
+                const value = priceValue(item);
+                return value === null ? sum : sum + (value * item.quantity);
+            }, 0);
+
+            if (totalItems === 0) {
+                return "0 items";
+            }
+
+            if (totalValue > 0) {
+                return `${totalItems} item${totalItems > 1 ? "s" : ""} - $${totalValue.toFixed(2)}`;
+            }
+
+            return `${totalItems} item${totalItems > 1 ? "s" : ""}`;
+        }
+
+        async function loadItems() {
+            const snap = await db.collection("canada_items").get();
+            const list = document.getElementById("items-list");
+
+            if (snap.empty) {
+                list.innerHTML = "<p class='form-note'>No items have been added yet.</p>";
+                return;
+            }
+
+            let html = "";
+
+            sortDocsByCreatedAt(snap).forEach((doc) => {
+                const item = doc.data();
+                const encodedItem = encodeURIComponent(JSON.stringify({ id: doc.id, ...item }));
+
+                html += `
+                    <article class="product-card">
+                        <div class="product-media">
+                            ${item.image ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}">` : ""}
+                        </div>
+                        <div class="product-body">
+                            <div>
+                                <h3>${escapeHtml(item.name)}</h3>
+                                <div class="price">${escapeHtml(item.price)}</div>
+                            </div>
+                            <div class="product-meta-line">
+                                ${item.source ? `<a class="source-link" href="${escapeHtml(item.source)}" target="_blank" rel="noreferrer">View item</a>` : "<span></span>"}
+                                <button class="mini-button primary" type="button" onclick="addToCartFromEncoded('${encodedItem}')">Add to cart</button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            });
+
+            list.innerHTML = html;
+        }
+
+        function addToCartFromEncoded(encodedItem) {
+            addToCart(JSON.parse(decodeURIComponent(encodedItem)));
+        }
+
+        function addToCart(item) {
+            const existing = cart.find((cartItem) => cartItem.id === item.id);
+
+            if (existing) {
+                existing.quantity += 1;
+            } else {
+                cart.push({
+                    id: item.id,
+                    name: item.name,
+                    price: item.price,
+                    priceValue: item.priceValue ?? null,
+                    image: item.image || "",
+                    source: item.source || "",
+                    quantity: 1
+                });
+            }
+
+            renderCart();
+        }
+
+        function changeQuantity(id, delta) {
+            const item = cart.find((cartItem) => cartItem.id === id);
+
+            if (!item) {
+                return;
+            }
+
+            item.quantity += delta;
+
+            if (item.quantity <= 0) {
+                cart = cart.filter((cartItem) => cartItem.id !== id);
+            }
+
+            renderCart();
+        }
+
+        function renderCart() {
+            const list = document.getElementById("cart-list");
+            const total = document.getElementById("cart-total");
+
+            if (cart.length === 0) {
+                list.innerHTML = "<p class='form-note'>Your cart is empty.</p>";
+                total.textContent = "0 items";
+                return;
+            }
+
+            list.innerHTML = cart.map((item) => `
+                <div class="cart-row">
+                    <div>
+                        <strong>${escapeHtml(item.name)}</strong>
+                        <div class="tiny-note">${escapeHtml(item.price)}</div>
+                    </div>
+                    <div class="qty-control">
+                        <button type="button" onclick="changeQuantity('${item.id}', -1)">-</button>
+                        <span>${item.quantity}</span>
+                        <button type="button" onclick="changeQuantity('${item.id}', 1)">+</button>
+                    </div>
+                </div>
+            `).join("");
+
+            total.textContent = totalLabel();
+        }
+
+        async function sendOrder() {
+            if (cart.length === 0) {
+                alert("Add something to the cart first.");
+                return;
+            }
+
+            const payload = {
+                items: cart.map((item) => ({
+                    name: item.name,
+                    price: item.price,
+                    quantity: item.quantity,
+                    source: item.source || ""
+                })),
+                totalLabel: totalLabel(),
+                date: new Date().toLocaleString(),
+                createdAt: Date.now()
+            };
+
+            await db.collection("requests").add(payload);
+            alert("Request sent.");
+            cart = [];
+            renderCart();
+        }
+
+        renderCart();
+    </script>
+</body>
+</html>

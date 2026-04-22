@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Sankalpa Ghimire</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body class="page">
+    <div class="ambient" aria-hidden="true">
+        <span class="orb one"></span>
+        <span class="orb two"></span>
+        <span class="orb three"></span>
+        <span class="orb four"></span>
+    </div>
+
+    <main class="portal-stage">
+        <section class="shell">
+            <div class="section-head reveal">
+                <div>
+                    <p class="section-kicker">Dashboard</p>
+                    <h1 class="section-title">Manage products and requests</h1>
+                </div>
+                <a class="button button-ghost" href="index.html">Back to site</a>
+            </div>
+
+            <div class="summary-grid">
+                <article class="summary-card reveal">
+                    <span class="tiny-note">Products</span>
+                    <strong class="summary-number" id="item-count">0</strong>
+                    <p>Items currently visible on the Canada page.</p>
+                </article>
+                <article class="summary-card reveal">
+                    <span class="tiny-note">Requests</span>
+                    <strong class="summary-number" id="request-count">0</strong>
+                    <p>Requests received from the shopping page.</p>
+                </article>
+                <article class="summary-card reveal">
+                    <span class="tiny-note">Import</span>
+                    <strong class="summary-number">Faster</strong>
+                    <p>Paste a product link, let it auto-fill what it can, then save.</p>
+                </article>
+            </div>
+
+            <div class="dashboard-grid">
+                <section class="dashboard-panel reveal">
+                    <p class="section-kicker">Add product</p>
+                    <h3>Paste a shopping link or fill the details yourself</h3>
+                    <div class="import-grid">
+                        <div class="field-group">
+                            <label for="productUrl">Product link</label>
+                            <input type="url" id="productUrl" placeholder="Paste an e-commerce product link">
+                        </div>
+
+                        <div class="form-actions">
+                            <button class="button button-primary" type="button" onclick="importProduct()">Fetch from link</button>
+                            <button class="button button-ghost" type="button" onclick="clearDraft(true)">Clear fields</button>
+                        </div>
+
+                        <p class="status-note" id="import-status"></p>
+
+                        <div class="two-col-fields">
+                            <div class="field-group">
+                                <label for="itemName">Product name</label>
+                                <input type="text" id="itemName" placeholder="Product name">
+                            </div>
+                            <div class="field-group">
+                                <label for="itemPrice">Price</label>
+                                <input type="text" id="itemPrice" placeholder="For example: $899 or Rs. 120000">
+                            </div>
+                        </div>
+
+                        <div class="field-group">
+                            <label for="itemImage">Image URL</label>
+                            <input type="url" id="itemImage" placeholder="Product image URL">
+                        </div>
+
+                        <div class="field-group">
+                            <label for="itemSource">Source link</label>
+                            <input type="url" id="itemSource" placeholder="Original store link">
+                        </div>
+
+                        <div class="form-actions">
+                            <button class="button button-primary" type="button" onclick="saveItem()">Save product</button>
+                        </div>
+                    </div>
+                </section>
+
+                <aside class="dashboard-panel reveal">
+                    <p class="section-kicker">Current products</p>
+                    <h3>Saved items</h3>
+                    <div class="shopping-grid" id="current-items"></div>
+                </aside>
+            </div>
+
+            <div class="section">
+                <div class="dashboard-panel reveal">
+                    <p class="section-kicker">Requests</p>
+                    <h3>Incoming requests</h3>
+                    <div class="feed-list" id="request-list"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js" defer></script>
+    <script>
+        const firebaseConfig = { apiKey: "AIzaSyC9Z1uiOkTm00a8zpHegMNjzT57i0ud48", projectId: "personal-19496" };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        function escapeHtml(value) {
+            return String(value || "")
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#39;");
+        }
+
+        function parsePriceValue(value) {
+            const match = String(value || "").replaceAll(",", "").match(/(\d+(?:\.\d{1,2})?)/);
+            return match ? Number(match[1]) : null;
+        }
+
+        function extractPriceFromText(value) {
+            const text = String(value || "");
+            const patterns = [
+                /(?:Rs\.?|NPR|USD|CAD|\$|₹)\s?[\d,]+(?:\.\d{1,2})?/i,
+                /[\d,]+(?:\.\d{1,2})?\s?(?:USD|CAD|NPR|Rs\.?)/i
+            ];
+
+            for (const pattern of patterns) {
+                const match = text.match(pattern);
+                if (match) {
+                    return match[0];
+                }
+            }
+
+            return "";
+        }
+
+        function getMeta(doc, selectors) {
+            for (const selector of selectors) {
+                const node = doc.querySelector(selector);
+                const value = node?.getAttribute("content") || node?.getAttribute("value") || node?.textContent;
+                if (value && value.trim()) {
+                    return value.trim();
+                }
+            }
+            return "";
+        }
+
+        function extractJsonLdPrice(doc) {
+            const scripts = Array.from(doc.querySelectorAll('script[type="application/ld+json"]'));
+
+            for (const script of scripts) {
+                try {
+                    const parsed = JSON.parse(script.textContent);
+                    const values = Array.isArray(parsed) ? parsed : [parsed];
+
+                    for (const value of values) {
+                        const offers = value?.offers || value?.mainEntity?.offers || null;
+                        const offerList = Array.isArray(offers) ? offers : offers ? [offers] : [];
+
+                        for (const offer of offerList) {
+                            if (offer?.price) {
+                                const currency = offer.priceCurrency ? `${offer.priceCurrency} ` : "";
+                                return `${currency}${offer.price}`.trim();
+                            }
+                        }
+                    }
+                } catch (error) {
+                    // Ignore malformed JSON-LD blocks.
+                }
+            }
+
+            return "";
+        }
+
+        function fetchWithTimeout(url, timeoutMs = 3500) {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+            return fetch(url, { signal: controller.signal })
+                .finally(() => clearTimeout(timeoutId));
+        }
+
+        function sortDocsByCreatedAt(snapshot) {
+            return snapshot.docs.slice().sort((a, b) => {
+                const aTime = a.data()?.createdAt || 0;
+                const bTime = b.data()?.createdAt || 0;
+                return bTime - aTime;
+            });
+        }
+
+        function setStatus(message) {
+            document.getElementById("import-status").textContent = message;
+        }
+
+        function clearDraft(clearStatus = false) {
+            document.getElementById("productUrl").value = "";
+            document.getElementById("itemName").value = "";
+            document.getElementById("itemPrice").value = "";
+            document.getElementById("itemImage").value = "";
+            document.getElementById("itemSource").value = "";
+
+            if (clearStatus) {
+                setStatus("");
+            }
+        }
+
+        async function extractProductFromUrl(url) {
+            const result = {
+                name: "",
+                price: "",
+                image: "",
+                source: url
+            };
+
+            try {
+                const proxyResponse = await fetchWithTimeout(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`, 3000);
+                if (proxyResponse.ok) {
+                    const html = await proxyResponse.text();
+                    const doc = new DOMParser().parseFromString(html, "text/html");
+
+                    result.name = getMeta(doc, [
+                        'meta[property="og:title"]',
+                        'meta[name="title"]',
+                        'meta[itemprop="name"]',
+                        "title"
+                    ]) || result.name;
+
+                    result.image = getMeta(doc, [
+                        'meta[property="og:image"]',
+                        'meta[name="twitter:image"]',
+                        'meta[itemprop="image"]'
+                    ]) || result.image;
+
+                    result.price = getMeta(doc, [
+                        'meta[property="product:price:amount"]',
+                        'meta[itemprop="price"]',
+                        'meta[name="twitter:data1"]'
+                    ]) || extractJsonLdPrice(doc) || extractPriceFromText(doc.body?.textContent || "") || result.price;
+                }
+            } catch (error) {
+                // Best effort only.
+            }
+
+            if (!result.name || !result.image) {
+                try {
+                    const microlinkResponse = await fetchWithTimeout(`https://api.microlink.io/?url=${encodeURIComponent(url)}&meta=true&screenshot=false`, 2200);
+                    if (microlinkResponse.ok) {
+                        const microlink = await microlinkResponse.json();
+                        const data = microlink?.data || {};
+
+                        result.name = result.name || data.title || "";
+                        result.image = result.image || data.image?.url || data.logo?.url || "";
+                        result.price = result.price || extractPriceFromText(`${data.title || ""} ${data.description || ""}`);
+                    }
+                } catch (error) {
+                    // Some stores block extraction.
+                }
+            }
+
+            return result;
+        }
+
+        async function importProduct() {
+            const url = document.getElementById("productUrl").value.trim();
+
+            if (!url) {
+                setStatus("Paste a product link first.");
+                return;
+            }
+
+            setStatus("Fetching product details...");
+
+            const data = await extractProductFromUrl(url);
+            document.getElementById("itemName").value = data.name || "";
+            document.getElementById("itemPrice").value = data.price || "";
+            document.getElementById("itemImage").value = data.image || "";
+            document.getElementById("itemSource").value = data.source || url;
+
+            if (data.name || data.image || data.price) {
+                setStatus("Details loaded. Review and save.");
+            } else {
+                setStatus("Could not fetch enough details from that link. Fill the fields manually and save.");
+            }
+        }
+
+        async function saveItem() {
+            const name = document.getElementById("itemName").value.trim();
+            const price = document.getElementById("itemPrice").value.trim();
+            const image = document.getElementById("itemImage").value.trim();
+            const source = document.getElementById("itemSource").value.trim() || document.getElementById("productUrl").value.trim();
+
+            if (!name || !price) {
+                setStatus("Product name and price are required.");
+                return;
+            }
+
+            setStatus("Saving product...");
+
+            try {
+                await db.collection("canada_items").add({
+                    name,
+                    price,
+                    priceValue: parsePriceValue(price),
+                    image,
+                    source,
+                    createdAt: Date.now()
+                });
+
+                await loadAdminItems();
+                clearDraft();
+                setStatus("Product saved successfully.");
+            } catch (error) {
+                setStatus(`Could not save product: ${error.message || "unknown error"}`);
+            }
+        }
+
+        async function loadAdminItems() {
+            const snap = await db.collection("canada_items").get();
+            const items = document.getElementById("current-items");
+            document.getElementById("item-count").textContent = snap.size;
+
+            if (snap.empty) {
+                items.innerHTML = "<p class='form-note'>No products added yet.</p>";
+                return;
+            }
+
+            let html = "";
+
+            sortDocsByCreatedAt(snap).forEach((doc) => {
+                const item = doc.data();
+                html += `
+                    <article class="product-card">
+                        <div class="product-media">
+                            ${item.image ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}">` : ""}
+                        </div>
+                        <div class="product-body">
+                            <div>
+                                <h3>${escapeHtml(item.name)}</h3>
+                                <div class="price">${escapeHtml(item.price)}</div>
+                            </div>
+                            <div class="button-row">
+                                ${item.source ? `<a class="mini-button ghost" href="${escapeHtml(item.source)}" target="_blank" rel="noreferrer">Open link</a>` : ""}
+                                <button class="mini-button danger" type="button" onclick="deleteItem('${doc.id}')">Delete</button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            });
+
+            items.innerHTML = html;
+        }
+
+        async function deleteItem(id) {
+            await db.collection("canada_items").doc(id).delete();
+            await loadAdminItems();
+        }
+
+        db.collection("requests").onSnapshot((snap) => {
+            document.getElementById("request-count").textContent = snap.size;
+
+            if (snap.empty) {
+                document.getElementById("request-list").innerHTML = "<p class='form-note'>No requests yet.</p>";
+                return;
+            }
+
+            let html = "";
+
+            sortDocsByCreatedAt(snap).forEach((doc) => {
+                const data = doc.data();
+                const items = Array.isArray(data.items)
+                    ? data.items.map((item) => `${item.name} x${item.quantity || 1}`).join(", ")
+                    : "No items";
+
+                html += `
+                    <div class="request-card">
+                        <div>
+                            <strong>${escapeHtml(items)}</strong>
+                            <div class="tiny-note">${escapeHtml(data.totalLabel || "")}</div>
+                            <div class="tiny-note">${escapeHtml(data.date || "")}</div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById("request-list").innerHTML = html;
+        });
+
+        loadAdminItems();
+    </script>
+</body>
+</html>

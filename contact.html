@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact | Sankalpa Ghimire</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="page">
+    <div class="ambient" aria-hidden="true">
+        <span class="orb one"></span>
+        <span class="orb two"></span>
+        <span class="orb three"></span>
+        <span class="orb four"></span>
+    </div>
+
+    <header class="site-header">
+        <div class="shell header-bar">
+            <a class="brand" href="index.html">
+                <span class="brand-mark" data-profile-name>Sankalpa Ghimire</span>
+                <span class="brand-name">Design, development, and product thinking</span>
+            </a>
+            <nav class="site-nav" aria-label="Primary">
+                <a href="index.html">Home</a>
+                <a href="about.html">About</a>
+                <a href="services.html">Services</a>
+                <a href="skills.html">Skills</a>
+                <a href="project.html">Work</a>
+                <a href="journey.html">Journey</a>
+                <a href="gallery.html">Gallery</a>
+                <a href="links.html">Links</a>
+                <a href="contact.html" aria-current="page">Contact</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="page-hero">
+            <div class="shell page-hero-grid">
+                <div class="reveal">
+                    <span class="eyebrow">Contact</span>
+                    <h1 class="display">Send a proper project message in a clean format.</h1>
+                    <p class="lede">You can fill out the form, then copy the message or open WhatsApp or email with the message already prepared.</p>
+                </div>
+
+                <aside class="side-card reveal">
+                    <h3>Direct contact</h3>
+                    <p class="copy">Email: <span data-profile-email></span></p>
+                    <p class="copy">Phone: <span data-profile-phone-primary></span></p>
+                    <p class="copy">Alternate: <span data-profile-phone-secondary></span></p>
+                    <div class="social-links" data-social-links></div>
+                </aside>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="shell contact-grid">
+                <article class="form-card reveal">
+                    <p class="section-kicker">Project inquiry</p>
+                    <h3>Fill this once, then send it anywhere</h3>
+                    <form class="contact-form" data-contact-form>
+                        <div class="field-group">
+                            <label for="name">Your name</label>
+                            <input id="name" name="name" type="text" placeholder="Your name">
+                        </div>
+                        <div class="field-group">
+                            <label for="contact">How should I reply?</label>
+                            <input id="contact" name="contact" type="text" placeholder="Email, phone, or username">
+                        </div>
+                        <div class="field-group">
+                            <label for="project">What do you need?</label>
+                            <textarea id="project" name="project" rows="6" placeholder="Describe the project, issue, or goal."></textarea>
+                        </div>
+                        <div class="field-group">
+                            <label for="timeline">Timeline</label>
+                            <input id="timeline" name="timeline" type="text" placeholder="This month, flexible, urgent, or similar">
+                        </div>
+                        <div class="form-actions">
+                            <button class="button button-primary" type="button" data-copy-brief>Copy formatted message</button>
+                            <button class="button button-ghost" type="button" data-open-whatsapp>Send on WhatsApp</button>
+                            <button class="button button-ghost" type="button" data-open-email>Send by email</button>
+                        </div>
+                        <p class="form-status" data-form-status aria-live="polite"></p>
+                    </form>
+                </article>
+
+                <aside class="side-card reveal">
+                    <h3>Best first message</h3>
+                    <ul class="signal-list">
+                        <li>What you are building</li>
+                        <li>What currently feels weak or unfinished</li>
+                        <li>Whether you need design, development, or both</li>
+                        <li>When you want to start</li>
+                    </ul>
+                </aside>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="shell footer-bar">
+            <p class="footer-note">Built to make inquiries easier and clearer.</p>
+            <p class="footer-note">Updated <span data-year></span>.</p>
+        </div>
+    </footer>
+
+    <script src="profile.js" defer></script>
+    <script src="script.js" defer></script>
+</body>
+</html>
